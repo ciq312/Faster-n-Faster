@@ -61,7 +61,7 @@ public static class LobbyFactory
         var registry = new RaceTickRegistry(time);
         var userRepo = new FakeUserRepository();
         var passageProvider = new RandomPassageProvider();
-        var races = new InMemoryRaceStore(dispatcher, NullLogger<InMemoryRaceStore>.Instance);
+        var races = new InMemoryRaceStore(dispatcher, NullLogger<InMemoryRaceStore>.Instance, time);
         var passageRefresher = new PassageRefresher(races, passageProvider);
 
         var createLobbyHandler = new CreateLobbyHandler(passageProvider, lobbies, races, time, NullLogger<CreateLobbyHandler>.Instance);
@@ -91,7 +91,7 @@ public static class LobbyFactory
         foreach (var user in users)
             userRepo.Seed(user);
 
-        var races = new InMemoryRaceStore(dispatcher, NullLogger<InMemoryRaceStore>.Instance);
+        var races = new InMemoryRaceStore(dispatcher, NullLogger<InMemoryRaceStore>.Instance, time);
         var passageRefresher = new PassageRefresher(races, passageProvider);
         var createLobbyHandler = new CreateLobbyHandler(passageProvider, lobbies, races, time, NullLogger<CreateLobbyHandler>.Instance);
         var result = await createLobbyHandler.Handle(new CreateLobbyCommand("Test", false, users[0].Id), CancellationToken.None);
@@ -163,7 +163,7 @@ public static class LobbyFactory
     public static void WireRaceFinished(LobbyTestContext context)
     {
         var scope = StateScope(context, new FakeBroadcaster());
-        var orchestration = new RaceFinishedOrchestrationHandler(context.Lobbies, context.PassageRefresher, context.Registry, scope, Microsoft.Extensions.Logging.Abstractions.NullLogger<RaceFinishedOrchestrationHandler>.Instance);
+        var orchestration = new RaceFinishedOrchestrationHandler(context.Lobbies, context.PassageRefresher, context.Registry, scope, context.Races, NullLogger<RaceFinishedOrchestrationHandler>.Instance);
         context.Dispatcher.OnDispatch = domainEvent => domainEvent is RaceFinishedEvent finished
             ? orchestration.Handle(new DomainEventNotification<RaceFinishedEvent>(finished), CancellationToken.None)
             : Task.CompletedTask;

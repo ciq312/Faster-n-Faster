@@ -33,7 +33,7 @@ public class RaceResultProcessorTests
 
         var results = new List<RaceParticipantResult>
         {
-            new(Guid.NewGuid(), Guid.NewGuid(), "nick", 80f, 95f, 1, 10, 1, DateTimeOffset.UnixEpoch)
+            new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "nick", 80f, 95f, 1, 10, 1, DateTimeOffset.UnixEpoch)
         };
         var profileService = new Mock<IUserProfileService>();
         profileService.Setup(service => service.ProcessRaceResultsAsync(results))

@@ -3,7 +3,8 @@ namespace FasterNFaster.Api.Domain.Entities.Races;
 public class RaceParticipantResult
 {
     public Guid Id { get; private set; }
-    public Guid LobbyPlayerId { get; private set; }
+    public Guid RaceId { get; private set; }
+    public Guid PlayerId { get; private set; }
     public string Nick { get; private set; }
     public float WPM { get; private set; }
 
@@ -16,7 +17,8 @@ public class RaceParticipantResult
 
     public RaceParticipantResult(
         Guid id,
-        Guid lobbyPlayerId,
+        Guid raceId,
+        Guid playerId,
         string nick,
         float wpm,
         float accuracy,
@@ -51,7 +53,8 @@ public class RaceParticipantResult
         }
 
         Id = id;
-        LobbyPlayerId = lobbyPlayerId;
+        RaceId = raceId;
+        PlayerId = playerId;
         Nick = nick;
         WPM = wpm;
         Accuracy = accuracy;

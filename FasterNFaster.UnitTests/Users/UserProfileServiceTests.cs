@@ -85,5 +85,5 @@ public class UserProfileServiceTests
     }
 
     private static RaceParticipantResult Result(Guid playerId, float wpm, int finishPosition) =>
-        new(Guid.NewGuid(), playerId, "alice", wpm, 95, 1, 10, finishPosition, DateTimeOffset.UnixEpoch);
+        new(Guid.NewGuid(), Guid.NewGuid(), playerId, "alice", wpm, 95, 1, 10, finishPosition, DateTimeOffset.UnixEpoch);
 }

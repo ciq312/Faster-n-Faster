@@ -1,5 +1,3 @@
-using FasterNFaster.Api.Domain.Entities;
-using FasterNFaster.Api.Domain.Entities.Races;
 using FasterNFaster.Api.Domain.Entities.Races.Events;
 using FasterNFaster.Api.UseCases.Races.Ports;
 using FasterNFaster.Api.UseCases.Races.RaceEndOrchestration;
@@ -8,6 +6,7 @@ using FasterNFaster.Api.UseCases.Realtime.Ports;
 using FasterNFaster.Api.UseCases.Shared;
 using FasterNFaster.UnitTests.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
+using Shouldly;
 
 namespace FasterNFaster.UnitTests.Races;
 
@@ -18,10 +17,10 @@ public class RaceFinishedOrchestrationHandlerTests
     {
         var (handler, context, _) = await Build();
 
-        await handler.Handle(Notification(context.LobbyId), CancellationToken.None);
+        await handler.Handle(Notification(context), CancellationToken.None);
 
-        Assert.False(await context.ReadLobby(l => l.IsSessionActive));
-        Assert.True(context.LobbyExists);
+        (await context.ReadLobby(l => l.IsSessionActive)).ShouldBeFalse();
+        context.LobbyExists.ShouldBeTrue();
     }
 
     [Fact]
@@ -29,9 +28,9 @@ public class RaceFinishedOrchestrationHandlerTests
     {
         var (handler, context, _) = await Build();
 
-        await handler.Handle(Notification(context.LobbyId), CancellationToken.None);
+        await handler.Handle(Notification(context), CancellationToken.None);
 
-        Assert.Empty(context.Registry.GetRacingLobbies());
+        context.Registry.GetRacingLobbies().ShouldBeEmpty();
     }
 
     [Fact]
@@ -39,10 +38,10 @@ public class RaceFinishedOrchestrationHandlerTests
     {
         var (handler, context, broadcaster) = await Build();
 
-        await handler.Handle(Notification(context.LobbyId), CancellationToken.None);
+        await handler.Handle(Notification(context), CancellationToken.None);
 
-        var sent = Assert.Single(broadcaster.Broadcasts);
-        Assert.Equal(nameof(IGameClient.LobbyState), sent.EventName);
+        var sent = broadcaster.Broadcasts.ShouldHaveSingleItem();
+        sent.EventName.ShouldBe(nameof(IGameClient.LobbyState));
     }
 
     [Fact]
@@ -53,12 +52,12 @@ public class RaceFinishedOrchestrationHandlerTests
 
         await scope.Run(async () =>
         {
-            await handler.Handle(Notification(context.LobbyId), CancellationToken.None);
+            await handler.Handle(Notification(context), CancellationToken.None);
 
-            Assert.Empty(broadcaster.Broadcasts);
+            broadcaster.Broadcasts.ShouldBeEmpty();
         });
 
-        Assert.Single(broadcaster.Broadcasts);
+        broadcaster.Broadcasts.ShouldHaveSingleItem();
     }
 
     [Fact]
@@ -75,8 +74,8 @@ public class RaceFinishedOrchestrationHandlerTests
         provider.Complete("fresh words");
         var exception = await handling;
 
-        Assert.Null(exception);
-        Assert.Equal(passageBefore, await context.ReadRace(r => r.Passage));
+        exception.ShouldBeNull();
+        (await context.ReadRace(r => r.Passage)).ShouldBe(passageBefore);
     }
 
     [Fact]
@@ -87,7 +86,7 @@ public class RaceFinishedOrchestrationHandlerTests
 
         await handler.Handle(new DomainEventNotification<RaceFinishedEvent>(finished), CancellationToken.None);
 
-        Assert.Equal("fresh words", await context.ReadRace(r => r.Passage));
+        (await context.ReadRace(r => r.Passage)).ShouldBe("fresh words");
     }
 
     [Fact]
@@ -103,7 +102,7 @@ public class RaceFinishedOrchestrationHandlerTests
         provider.Complete("fresh words");
         await handling;
 
-        Assert.Contains(context.Registry.GetRacingLobbies(), e => e.LobbyId == context.LobbyId);
+        context.Registry.GetRacingLobbies().ShouldContain(e => e.LobbyId == context.LobbyId);
     }
 
     [Fact]
@@ -122,17 +121,78 @@ public class RaceFinishedOrchestrationHandlerTests
         await LobbyFactory.Remover(context).TryRemove(context.LobbyId);
         provider.Complete("fresh words");
 
-        Assert.Null(await handling);
+        (await handling).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task CurrentRoundIsStillRacing_RejectsReplacement()
+    {
+        var (host, _, context) = await LobbyFactory.TwoUsersSetup();
+        await LobbyFactory.StartRace(context, host.Id);
+        await context.Races.Mutate(context.LobbyId, race => race.Start());
+        var raceId = await context.ReadRace(race => race.Id);
+
+        var successorId = await context.Races.TryReplaceFinished(context.LobbyId, raceId);
+
+        successorId.ShouldBeNull();
+        (await context.ReadRace(race => race.Id)).ShouldBe(raceId);
+    }
+
+    [Fact]
+    public async Task ReplayedFinishWhileNextFinishIsPending_PreservesNextRound()
+    {
+        var (finished, context, hostId) = await FinishedRace();
+        var handler = HandlerWith(context, new FakePassageProvider("next passage"));
+        var notification = new DomainEventNotification<RaceFinishedEvent>(finished);
+        await handler.Handle(notification, CancellationToken.None);
+        await LobbyFactory.StartRace(context, hostId);
+        await FinishEnrolledRound(context);
+        var successorId = await context.ReadRace(r => r.Id);
+
+        await handler.Handle(notification, CancellationToken.None);
+
+        successorId.ShouldNotBe(finished.RaceId);
+        (await context.ReadRace(r => r.Id)).ShouldBe(successorId);
+        (await context.ReadRace(r => r.Participants.Count)).ShouldBe(2);
+        (await context.ReadLobby(l => l.IsSessionActive)).ShouldBeTrue();
+        context.Registry.GetRacingLobbies().ShouldHaveSingleItem().LobbyId.ShouldBe(context.LobbyId);
+    }
+
+    [Fact]
+    public async Task PreviousRefreshCompletesAfterSuccessorFinishes_PreservesLatestPassage()
+    {
+        var (first, context, hostId) = await FinishedRace();
+        var provider = new GatedPassageProvider();
+        var oldRefresh = HandlerWith(context, provider)
+            .Handle(new DomainEventNotification<RaceFinishedEvent>(first), CancellationToken.None);
+        await provider.WaitForRequest();
+        await LobbyFactory.StartRace(context, hostId);
+        var second = await FinishEnrolledRound(context);
+
+        await HandlerWith(context, new FakePassageProvider("latest passage"))
+            .Handle(new DomainEventNotification<RaceFinishedEvent>(second), CancellationToken.None);
+        provider.Complete("outdated passage");
+        await oldRefresh;
+
+        (await context.ReadRace(r => r.Passage)).ShouldBe("latest passage");
     }
 
     private static async Task<(RaceFinishedEvent Finished, LobbyTestContext Context, Guid HostId)> FinishedRace()
     {
-        var (host, other, context) = await LobbyFactory.TwoUsersSetup();
+        var (host, _, context) = await LobbyFactory.TwoUsersSetup();
         await LobbyFactory.StartRace(context, host.Id);
-        foreach (var playerId in new[] { host.Id, other.Id })
-            await context.Races.Mutate(context.LobbyId, r => r.WithdrawParticipant(playerId));
+        return (await FinishEnrolledRound(context), context, host.Id);
+    }
 
-        return (Assert.Single(context.Dispatcher.Dispatched.OfType<RaceFinishedEvent>()), context, host.Id);
+    private static async Task<RaceFinishedEvent> FinishEnrolledRound(LobbyTestContext context)
+    {
+        await context.Races.Mutate(context.LobbyId, race =>
+        {
+            race.Start();
+            foreach (var playerId in race.Participants.Keys.ToArray())
+                race.WithdrawParticipant(playerId);
+        });
+        return context.Dispatcher.Dispatched.OfType<RaceFinishedEvent>().Last();
     }
 
     private static RaceFinishedOrchestrationHandler HandlerWith(LobbyTestContext context, IPassageProvider provider) =>
@@ -141,22 +201,19 @@ public class RaceFinishedOrchestrationHandlerTests
             new PassageRefresher(context.Races, provider),
             context.Registry,
             LobbyFactory.StateScope(context, new FakeBroadcaster()),
+            context.Races,
             NullLogger<RaceFinishedOrchestrationHandler>.Instance);
 
-    private static DomainEventNotification<RaceFinishedEvent> Notification(Guid lobbyId) =>
-        new(new RaceFinishedEvent(Guid.NewGuid(), lobbyId, new List<RaceParticipantResult>()));
+    private static DomainEventNotification<RaceFinishedEvent> Notification(LobbyTestContext context) =>
+        new(context.Dispatcher.Dispatched.OfType<RaceFinishedEvent>().ShouldHaveSingleItem());
 
     private static async Task<(RaceFinishedOrchestrationHandler Handler, LobbyTestContext Context, FakeBroadcaster Broadcaster)> Build()
     {
-        var host = new User("host");
-        var other = new User("other");
-        var context = await LobbyFactory.WithPlayers(host, other);
-        await LobbyFactory.StartRace(context, host.Id);
-
+        var (_, context, _) = await FinishedRace();
         var broadcaster = new FakeBroadcaster();
         var scope = LobbyFactory.StateScope(context, broadcaster);
-
-        var handler = new RaceFinishedOrchestrationHandler(context.Lobbies, context.PassageRefresher, context.Registry, scope, Microsoft.Extensions.Logging.Abstractions.NullLogger<RaceFinishedOrchestrationHandler>.Instance);
+        var handler = new RaceFinishedOrchestrationHandler(
+            context.Lobbies, context.PassageRefresher, context.Registry, scope, context.Races, NullLogger<RaceFinishedOrchestrationHandler>.Instance);
 
         return (handler, context, broadcaster);
     }

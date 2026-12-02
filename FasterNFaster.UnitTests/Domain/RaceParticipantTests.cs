@@ -14,6 +14,7 @@ public class RaceParticipantTests
     {
         var clock = new FakeTimeProvider();
         var participant = new RaceParticipant(Guid.NewGuid(), "#fff", "alice", policy ?? AntiCheatPolicy.Unlimited, clock);
+        participant.Start(Guid.NewGuid());
         return (participant, clock);
     }
 
@@ -349,7 +350,6 @@ public class RaceParticipantTests
     public void MarkFinished_ResultFinishedAtShouldMatchParticipant()
     {
         var (participant, clock) = CreateParticipant();
-        participant.Start();
         participant.UpdateProgress(KeystrokeHelper.Sequence("the"), Passage);
         clock.Advance(TimeSpan.FromSeconds(20));
 
@@ -363,7 +363,6 @@ public class RaceParticipantTests
     public void ClockAdvancesAfterFinish_WpmShouldStayFrozen()
     {
         var (participant, clock) = CreateParticipant();
-        participant.Start();
         clock.Advance(TimeSpan.FromSeconds(60));
         participant.UpdateProgress(KeystrokeHelper.Sequence("the"), Passage);
         participant.MarkFinished(1);

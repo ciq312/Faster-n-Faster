@@ -171,15 +171,15 @@ public class RaceTests
     }
 
     [Fact]
-    public void FinishedRace_PassageReplaced()
+    public void FinishedRace_PreservesPlayedPassage()
     {
         var (race, participant, _) = CreateStartedRace();
         Finish(race, participant);
 
         var changed = race.TryChangePassage("another passage");
 
-        changed.ShouldBeTrue();
-        race.Passage.ShouldBe("another passage");
+        changed.ShouldBeFalse();
+        race.Passage.ShouldBe(Passage);
     }
 
     [Fact]
@@ -236,7 +236,7 @@ public class RaceTests
         Finish(race, alice);
 
         race.DomainEvents.OfType<RaceFinishedEvent>().ShouldBeEmpty();
-        race.HasStarted.ShouldBeTrue();
+        race.IsStarted.ShouldBeTrue();
     }
 
     [Fact]
@@ -253,15 +253,15 @@ public class RaceTests
     }
 
     [Fact]
-    public void LastFinisher_ResetsRace()
+    public void LastFinisher_PreservesCompletedRoster()
     {
         var (race, alice, bob, _) = CreateStartedRaceWithTwoRacers();
         Finish(race, alice);
 
         Finish(race, bob);
 
-        race.Participants.ShouldBeEmpty();
-        race.HasStarted.ShouldBeFalse();
+        race.IsFinished.ShouldBeTrue();
+        race.Participants.Keys.ShouldBe([alice.Id, bob.Id], ignoreOrder: true);
     }
 
     [Fact]
@@ -303,7 +303,7 @@ public class RaceTests
         race.WithdrawParticipant(bob.Id);
 
         var finished = race.DomainEvents.OfType<RaceFinishedEvent>().ShouldHaveSingleItem();
-        finished.Results.ShouldHaveSingleItem().LobbyPlayerId.ShouldBe(alice.Id);
+        finished.Results.ShouldHaveSingleItem().PlayerId.ShouldBe(alice.Id);
     }
 
     [Fact]
@@ -314,7 +314,7 @@ public class RaceTests
         race.WithdrawParticipant(alice.Id);
 
         race.DomainEvents.OfType<RaceFinishedEvent>().ShouldBeEmpty();
-        race.HasStarted.ShouldBeTrue();
+        race.IsStarted.ShouldBeTrue();
     }
 
     [Fact]
@@ -349,6 +349,6 @@ public class RaceTests
         race.WithdrawParticipant(Guid.NewGuid());
 
         race.DomainEvents.ShouldBeEmpty();
-        race.HasStarted.ShouldBeTrue();
+        race.IsStarted.ShouldBeTrue();
     }
 }

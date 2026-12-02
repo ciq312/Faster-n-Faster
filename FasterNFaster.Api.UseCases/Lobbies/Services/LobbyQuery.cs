@@ -9,7 +9,7 @@ public class LobbyQuery(ILobbyStore lobbies, IRaceStore races) : ILobbyQuery
     public async Task<LobbyStateDTO> GetLobbyState(Guid lobbyId)
     {
         var (raceSettings, raceHasStarted) = await races.Read(lobbyId, race =>
-            (new RaceSettingsDTO(race.Passage, race.WordCount), race.HasStarted));
+            (new RaceSettingsDTO(race.Passage, race.WordCount), race.IsStarted));
 
         return await lobbies.Read(lobbyId, lobby => new LobbyStateDTO(
             lobby.Id, lobby.Name,

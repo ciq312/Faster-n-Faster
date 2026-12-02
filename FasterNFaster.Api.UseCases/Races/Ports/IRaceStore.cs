@@ -11,4 +11,5 @@ public interface IRaceStore
     Task<T?> TryRead<T>(Guid lobbyId, Func<Race, T> read);
     void Remove(Guid lobbyId);
     bool Exists(Guid lobbyId);
+    Task<Guid?> TryReplaceFinished(Guid lobbyId, Guid expectedRaceId);
 }
