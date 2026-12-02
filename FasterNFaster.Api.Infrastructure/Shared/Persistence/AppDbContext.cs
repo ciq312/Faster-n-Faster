@@ -1,6 +1,8 @@
 using FasterNFaster.Api.Domain.Entities;
 using FasterNFaster.Api.Domain.Entities.Auth;
+using FasterNFaster.Api.Domain.Entities.Races;
 using FasterNFaster.Api.Infrastructure.Users;
+using FasterNFaster.Api.Infrastructure.Races;
 using FasterNFaster.Api.UseCases.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +14,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ExternalLogin> ExternalLogins { get; set; }
     public DbSet<PlayerStatistics> Statistics { get; set; }
     public DbSet<BannedPlayer> BannedPlayers { get; set; }
-
+    public DbSet<CompletedRace> CompletedRaces { get; set; }
+    public DbSet<RaceParticipantResult> RaceParticipantResults { get; set; }
     public Task SaveChangesAsync() => base.SaveChangesAsync();
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
@@ -73,5 +76,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             b.HasIndex(x => x.UserId).IsUnique();
             b.Property(x => x.Reason).HasMaxLength(200);
         });
+
+        modelBuilder.ApplyConfiguration(new CompletedRaceConfiguration());
+        modelBuilder.ApplyConfiguration(new RaceParticipantResultConfiguration());
     }
 }

@@ -7,4 +7,13 @@ public sealed class CompletedRace
     public List<RaceParticipantResult> ParticipantResults { get; private set; } = [];
     public DateTimeOffset StartTime { get; private set; }
     public DateTimeOffset EndTime { get; private set; }
+
+    public CompletedRace(Guid id, Guid lobbyId, List<RaceParticipantResult> participantResults, DateTimeOffset startTime, DateTimeOffset endTime)
+    {
+        Id = id;
+        LobbyId = lobbyId;
+        ParticipantResults = participantResults;
+        StartTime = startTime;
+        EndTime = endTime;
+    }
 }
