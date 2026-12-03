@@ -142,7 +142,7 @@ public class RaceTickServiceTests
     private static async Task<bool> HasStarted(LobbyTestContext context)
     {
         var started = false;
-        await context.Races.TryMutate(context.LobbyId, r => started = r.HasStarted);
+        await context.Races.TryMutate(context.LobbyId, r => started = r.IsStarted);
         return started;
     }
 }

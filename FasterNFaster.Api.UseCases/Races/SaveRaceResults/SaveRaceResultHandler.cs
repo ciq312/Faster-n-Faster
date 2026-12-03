@@ -10,7 +10,7 @@ public class SaveRaceResultHandler(IRaceResultQueue queue)
 {
     public Task Handle(DomainEventNotification<RaceFinishedEvent> notification, CancellationToken cancellationToken)
     {
-        queue.Enqueue(notification.Event.Results);
+        queue.Enqueue(notification.Event);
         return Task.CompletedTask;
     }
 }

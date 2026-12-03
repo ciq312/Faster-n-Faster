@@ -12,12 +12,14 @@ public sealed class InMemoryRaceStore : IRaceStore
     private readonly AggregateGate<Race> gate;
     private readonly Func<Guid, Race?> tryGet;
     private readonly ILogger<InMemoryRaceStore> logger;
+    private readonly TimeProvider timeProvider;
 
-    public InMemoryRaceStore(IEventDispatcher dispatcher, ILogger<InMemoryRaceStore> logger)
+    public InMemoryRaceStore(IEventDispatcher dispatcher, ILogger<InMemoryRaceStore> logger, TimeProvider timeProvider)
     {
         gate = new AggregateGate<Race>(dispatcher, GetRequired);
         tryGet = races.GetValueOrDefault;
         this.logger = logger;
+        this.timeProvider = timeProvider;
     }
 
     public void Add(Race race)
@@ -46,4 +48,13 @@ public sealed class InMemoryRaceStore : IRaceStore
     private Race GetRequired(Guid lobbyId) =>
         races.GetValueOrDefault(lobbyId)
         ?? throw new InvalidOperationException($"No race registered for lobby {lobbyId}");
+
+    public Task<Guid?> TryReplaceFinished(Guid lobbyId, Guid expectedRaceId) =>
+        gate.TryRead<Guid?>(lobbyId, tryGet, current =>
+        {
+            if (current.Id != expectedRaceId || !current.IsFinished) return null;
+
+            var next = new Race(current, timeProvider);
+            return races.TryUpdate(lobbyId, next, current) ? next.Id : null;
+        });
 }

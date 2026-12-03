@@ -54,7 +54,7 @@ public class CreateLobbyHandlerTests
         var dispatcher = new FakeEventDispatcher();
         var time = new FakeTimeProvider();
         var lobbies = new InMemoryLobbyStore(dispatcher, time);
-        var races = new InMemoryRaceStore(dispatcher, NullLogger<InMemoryRaceStore>.Instance);
+        var races = new InMemoryRaceStore(dispatcher, NullLogger<InMemoryRaceStore>.Instance, time);
 
         return (new CreateLobbyHandler(new RandomPassageProvider(), lobbies, races, time, NullLogger<CreateLobbyHandler>.Instance), lobbies);
     }

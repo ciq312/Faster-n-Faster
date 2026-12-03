@@ -84,11 +84,12 @@ Errors: a `StatusException` from the domain or a handler becomes a status code o
 
 ### Race end
 
-When the last participant finishes, `Race` raises `RaceFinishedEvent` and resets. Three independent handlers react to it ([0005](decisions/0005-domain-events-dispatched-after-the-gate.md)):
+When the last participant finishes or withdraws, `Race` raises `RaceFinishedEvent` and marks the round finished. The gate dispatches the event after releasing the race lock ([0005](decisions/0005-domain-events-dispatched-after-the-gate.md)).
 
 - `BroadcastRaceFinishedHandler` sends the results to the lobby.
+- `RaceFinishedViolationsClearedHandler` clears the round's violation counters.
 - `SaveRaceResultHandler` enqueues them on `RaceResultQueue`; `RaceResultProcessor`, a background service, writes statistics to Postgres off the hub call.
-- `RaceFinishedOrchestrationHandler` stops the lobby's tick, ends the lobby session and loads the next passage.
+- `RaceFinishedOrchestrationHandler` replaces the finished round under the race gate if its ID still matches the event. It then stops the lobby's tick and reopens the lobby. The passage fetch runs after reopening and can update only that replacement round while its roster is empty.
 
 ### Disconnects and reconnects
 

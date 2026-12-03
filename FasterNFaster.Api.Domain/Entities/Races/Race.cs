@@ -12,7 +12,8 @@ public sealed class Race : AggregateRoot<Guid>
     public Guid LobbyId { get; }
     public DateTimeOffset StartTime { get; private set; }
     public DateTimeOffset EndTime { get; private set; }
-    public bool HasStarted { get; private set; }
+    public bool IsStarted { get; private set; }
+    public bool IsFinished { get; private set; } = false;
     public int WordCount { get; }
     public string Passage { get; private set; }
 
@@ -35,9 +36,15 @@ public sealed class Race : AggregateRoot<Guid>
         this.timeProvider = timeProvider;
     }
 
+    public Race(Race race, TimeProvider timeProvider)
+        : this(race.LobbyId, race.WordCount, race.Passage, timeProvider)
+    {
+    }
+
     public void AddParticipant(RaceParticipant participant)
     {
-        if (HasStarted) throw new InvalidOperationException("Cannot add participants to a started race.");
+        if (IsFinished) throw new InvalidOperationException("Cannot add participants to a finished race.");
+        if (IsStarted) throw new InvalidOperationException("Cannot add participants to a started race.");
         participants[participant.Id] = participant;
     }
 
@@ -49,12 +56,14 @@ public sealed class Race : AggregateRoot<Guid>
 
     public void Start()
     {
-        if (HasStarted) throw new InvalidOperationException("Race already started.");
+        if (IsFinished) throw new InvalidOperationException("Race is already finished");
+        if (IsStarted) throw new InvalidOperationException("Race already started.");
+
         StartTime = timeProvider.GetUtcNow();
-        HasStarted = true;
+        IsStarted = true;
         foreach (var participant in participants.Values)
         {
-            participant.Start();
+            participant.Start(raceId: Id);
         }
     }
 
@@ -65,7 +74,7 @@ public sealed class Race : AggregateRoot<Guid>
 
     public void ProcessUpdate(Guid playerId, Keystroke[] keystrokes)
     {
-        if (!HasStarted) return;
+        if (!IsStarted) return;
 
         var racer = Participants.GetValueOrDefault(playerId) ?? throw new PlayerNotInRaceException(playerId);
         if (racer.IsFinished) return;
@@ -90,7 +99,7 @@ public sealed class Race : AggregateRoot<Guid>
 
     public bool TryChangePassage(string passage)
     {
-        if (HasStarted) return false;
+        if (IsStarted || IsFinished) return false;
 
         Passage = passage;
         return true;
@@ -98,7 +107,7 @@ public sealed class Race : AggregateRoot<Guid>
 
     public void RetryPendingClaims()
     {
-        if (!HasStarted) return;
+        if (!IsStarted) return;
 
         foreach (var racer in Participants.Values.ToList())
         {
@@ -119,7 +128,7 @@ public sealed class Race : AggregateRoot<Guid>
         if (DidRacerFinish(racer) && !racer.IsFinished)
         {
             racer.MarkFinished(nextFinishPosition++);
-            RaiseDomainEvent(new PlayerFinishedEvent(LobbyId, racer.Nick, racer.Id, racer.FinishPosition, racer.Result!.WPM, racer.Result.Accuracy));
+            RaiseDomainEvent(new PlayerFinishedEvent(LobbyId, racer.Nick, racer.Id, racer.FinishPosition, racer.Result!.Wpm, racer.Result.Accuracy));
             if (IsRaceFinished())
                 FinishRace();
         }
@@ -127,16 +136,10 @@ public sealed class Race : AggregateRoot<Guid>
 
     private void FinishRace()
     {
-        RaiseDomainEvent(new RaceFinishedEvent(Id, LobbyId, GetRaceResults().ToList()));
         EndTime = timeProvider.GetUtcNow();
-        Reset();
-    }
+        IsFinished = true;
+        RaiseDomainEvent(new RaceFinishedEvent(Id, LobbyId, GetRaceResults().ToList(), StartTime, EndTime));
 
-    private void Reset()
-    {
-        participants.Clear();
-        nextFinishPosition = 1;
-        HasStarted = false;
     }
 
     private bool DidRacerFinish(RaceParticipant racer) => racer.LastValidIndex >= Passage.Length - 1;

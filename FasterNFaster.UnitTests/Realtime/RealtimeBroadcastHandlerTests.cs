@@ -131,12 +131,12 @@ public class RealtimeBroadcastHandlerTests
         var playerId = Guid.NewGuid();
         var results = new List<RaceParticipantResult>
         {
-            new(Guid.NewGuid(), playerId, "nick", 80f, 95f, 3, 50, 1, DateTimeOffset.UnixEpoch)
+            new(Guid.NewGuid(), Guid.NewGuid(), playerId, "nick", 80f, 95f, 3, 50, 1, DateTimeOffset.UnixEpoch)
         };
         var broadcaster = new FakeBroadcaster();
         var handler = new BroadcastRaceFinishedHandler(broadcaster);
 
-        var e = new RaceFinishedEvent(Guid.NewGuid(), context.LobbyId, results);
+        var e = new RaceFinishedEvent(Guid.NewGuid(), context.LobbyId, results, DateTimeOffset.Now, DateTimeOffset.Now);
 
         await handler.Handle(new DomainEventNotification<RaceFinishedEvent>(e), CancellationToken.None);
 

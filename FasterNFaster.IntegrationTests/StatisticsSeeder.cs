@@ -8,7 +8,7 @@ namespace FasterNFaster.IntegrationTests;
 public static class StatisticsSeeder
 {
     public static RaceParticipantResult Race(float wpm = 30, float accuracy = 60, int wordsTyped = 10, int? finishPosition = 2) =>
-        new(Guid.NewGuid(), Guid.Empty, "racer", wpm, accuracy, 0, wordsTyped, finishPosition, TimeProvider.System.GetUtcNow());
+        new(Guid.NewGuid(), Guid.NewGuid(), Guid.Empty, "racer", wpm, accuracy, 0, wordsTyped, finishPosition, TimeProvider.System.GetUtcNow());
 
     public static Task SeedStatisticsAsync(
         this WebApplicationFactory<Program> app, Guid userId, params RaceParticipantResult[] races) =>
