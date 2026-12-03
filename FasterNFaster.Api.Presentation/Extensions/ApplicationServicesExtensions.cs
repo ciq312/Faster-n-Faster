@@ -6,6 +6,7 @@ using FasterNFaster.Api.Infrastructure.Auth;
 using FasterNFaster.Api.Infrastructure.Leaderboards;
 using FasterNFaster.Api.Infrastructure.Lobbies;
 using FasterNFaster.Api.Infrastructure.Races;
+using FasterNFaster.Api.Infrastructure.Races.Repositories;
 using FasterNFaster.Api.Infrastructure.Shared.Caching;
 using FasterNFaster.Api.Infrastructure.Users;
 using FasterNFaster.Api.Presentation.Web.AntiCheat;
@@ -42,6 +43,7 @@ public static class ApplicationServicesExtensions
 
         services.AddScoped<IUserRepository, PostgresUserRepository>();
         services.AddScoped<IStatisticsRepository, PostgresStatisticsRepository>();
+        services.AddScoped<IRaceRepository, RaceRepository>();
         services.AddScoped<IUserProfileService, UserProfileService>();
         services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddScoped<IPasswordHelper, PasswordHelper>();

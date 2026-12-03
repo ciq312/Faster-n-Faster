@@ -20,7 +20,7 @@ public class UserProfileTests(NoRateLimitApplicationFactory<Program> fixture) : 
         {
             var statistics = new PlayerStatistics(player.UserId);
             statistics.RegisterRace(new RaceParticipantResult(
-                Guid.NewGuid(), player.UserId, player.Nick, wpm: 80, accuracy: 95, mistakeCount: 0, wordsTyped: 40,
+                Guid.NewGuid(), Guid.NewGuid(), player.UserId, player.Nick, wpm: 80, accuracy: 95, mistakeCount: 0, wordsTyped: 40,
                 finishPosition: 1, finishedAt: TimeProvider.System.GetUtcNow()));
             repo.Add(statistics);
             await repo.SaveAsync();

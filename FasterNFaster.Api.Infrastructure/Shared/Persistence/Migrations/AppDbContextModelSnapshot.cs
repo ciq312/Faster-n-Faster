@@ -116,6 +116,71 @@ namespace FasterNFaster.Api.Migrations
                     b.ToTable("Statistics");
                 });
 
+            modelBuilder.Entity("FasterNFaster.Api.Domain.Entities.Races.CompletedRace", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("EndTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LobbyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("StartTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Races", (string)null);
+                });
+
+            modelBuilder.Entity("FasterNFaster.Api.Domain.Entities.Races.RaceParticipantResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<float>("Accuracy")
+                        .HasColumnType("real");
+
+                    b.Property<int?>("FinishPosition")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MistakeCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Nick")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("WordsTyped")
+                        .HasColumnType("integer");
+
+                    b.Property<float>("Wpm")
+                        .HasColumnType("real");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId");
+
+                    b.HasIndex("RaceId", "PlayerId")
+                        .IsUnique();
+
+                    b.ToTable("RaceParticipants", (string)null);
+                });
+
             modelBuilder.Entity("FasterNFaster.Api.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -174,6 +239,20 @@ namespace FasterNFaster.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FasterNFaster.Api.Domain.Entities.Races.RaceParticipantResult", b =>
+                {
+                    b.HasOne("FasterNFaster.Api.Domain.Entities.Races.CompletedRace", null)
+                        .WithMany("ParticipantResults")
+                        .HasForeignKey("RaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FasterNFaster.Api.Domain.Entities.Races.CompletedRace", b =>
+                {
+                    b.Navigation("ParticipantResults");
                 });
 
             modelBuilder.Entity("FasterNFaster.Api.Domain.Entities.User", b =>

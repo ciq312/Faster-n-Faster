@@ -24,6 +24,7 @@ public class RaceParticipant
 
     public string Nick { get; private set; }
     public Guid Id { get; private set; }
+    public Guid? RaceId { get; private set; } = null;
     public string Color { get; private set; }
     public int LastValidIndex
     {
@@ -125,9 +126,10 @@ public class RaceParticipant
         return null;
     }
 
-    public void Start()
+    public void Start(Guid raceId)
     {
         StartedAt = timeProvider.GetUtcNow();
+        RaceId = raceId;
     }
 
     public ProgressOutcome RetryPendingClaim(string passage)
@@ -162,8 +164,10 @@ public class RaceParticipant
         FinishPosition = position;
         var now = timeProvider.GetUtcNow();
         FinishedAt = now;
+        if (RaceId is not { } raceId) throw new NullReferenceException("race id is not set");
+
         Result = new RaceParticipantResult(
-            Guid.NewGuid(), Id, Nick, GetWPM(), GetAccuracy(), Mistakes, WordsTyped, FinishPosition, now);
+            Guid.NewGuid(), raceId, Id, Nick, GetWPM(), GetAccuracy(), Mistakes, WordsTyped, FinishPosition, now);
     }
 
     public void MarkWithdrawn()

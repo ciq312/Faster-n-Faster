@@ -28,8 +28,8 @@ public class PlayerStatistics : Entity<Guid>
 
         if (result.FinishPosition == 1) Wins++;
 
-        BestWPM = Math.Max(BestWPM, result.WPM);
-        SumWPM += result.WPM;
+        BestWPM = Math.Max(BestWPM, result.Wpm);
+        SumWPM += result.Wpm;
 
         BestAccuracy = Math.Max(BestAccuracy, result.Accuracy);
         SumAccuracy += result.Accuracy;

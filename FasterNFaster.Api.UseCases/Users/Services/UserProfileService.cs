@@ -22,21 +22,19 @@ public class UserProfileService(
     {
         foreach (var result in results)
         {
-            if (!await userRepo.IsUserRegistered(result.LobbyPlayerId)) continue;
+            if (!await userRepo.IsUserRegistered(result.PlayerId)) continue;
 
-            var stats = await statsRepo.FindAsync(result.LobbyPlayerId) ?? AddStatisticsFor(result);
+            var stats = await statsRepo.FindAsync(result.PlayerId) ?? AddStatisticsFor(result);
 
-            logger.LogDebug("Registering race result for {PlayerId}", result.LobbyPlayerId);
+            logger.LogDebug("Registering race result for {PlayerId}", result.PlayerId);
             stats.RegisterRace(result);
         }
-
-        await statsRepo.SaveAsync();
     }
 
     private PlayerStatistics AddStatisticsFor(RaceParticipantResult result)
     {
-        logger.LogDebug("Creating player statistics for {PlayerId}", result.LobbyPlayerId);
-        var stats = new PlayerStatistics(result.LobbyPlayerId);
+        logger.LogDebug("Creating player statistics for {PlayerId}", result.PlayerId);
+        var stats = new PlayerStatistics(result.PlayerId);
         statsRepo.Add(stats);
         return stats;
     }

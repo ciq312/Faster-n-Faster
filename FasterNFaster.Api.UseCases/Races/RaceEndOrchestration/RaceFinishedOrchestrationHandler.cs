@@ -13,6 +13,7 @@ public class RaceFinishedOrchestrationHandler(
     PassageRefresher passageRefresher,
     IRaceTickRegistry registry,
     ILobbyStateScope lobbyStateScope,
+    IRaceStore races,
     ILogger<RaceFinishedOrchestrationHandler> logger) : INotificationHandler<DomainEventNotification<RaceFinishedEvent>>
 {
     public Task Handle(DomainEventNotification<RaceFinishedEvent> notification, CancellationToken cancellationToken) =>
@@ -20,16 +21,14 @@ public class RaceFinishedOrchestrationHandler(
         {
             var e = notification.Event;
 
+            var nextRaceId = await races.TryReplaceFinished(e.LobbyId, e.RaceId);
+            if (nextRaceId is null) return;
+
             logger.LogInformation("Race {RaceId} finished in lobby {LobbyId} {TelemetryOperation}", e.RaceId, e.LobbyId, TelemetryOperations.RaceFinished);
 
             registry.DeregisterLobby(e.LobbyId);
+            if (!await lobbies.TryMutate(e.LobbyId, l => l.EndSession())) return;
 
-            await lobbies.Mutate(e.LobbyId, l => l.EndSession());
-
-            var passage = await passageRefresher.FetchNext(e.LobbyId);
-
-            if (await lobbies.TryRead(e.LobbyId, l => !l.IsSessionActive))
-                await passageRefresher.TryApply(e.LobbyId, passage);
-
+            await passageRefresher.RefreshForNextRace(e.LobbyId, nextRaceId.Value);
         });
 }

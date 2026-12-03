@@ -10,7 +10,7 @@ The full local workflow is orchestrated from the neighboring `Faster-n-Faster-pr
 
 ```bash
 cd ../Faster-n-Faster-profiling
-python automation.py --users 5 --label local-5-users --wpm 120
+  python automation.py --users 5 --label local-5-users --wpm 120
 ```
 
 Omit `--label` to generate a timestamped name. Use `--skip-build` to reuse the existing images. The default run collects `counters.csv`, the bot phase data and summary, and PNG graphs. The isolated Compose project is named `fnf-profile`; the orchestrator leaves it running so later runs can reuse its database and cache. Stop it when finished:
@@ -66,22 +66,7 @@ Or override the bot count and speed:
 PROFILE_USERS=10 PROFILE_WPM=120 docker compose --env-file /dev/null -p fnf-profile -f docker-compose.profiling.yml run --rm loadtest
 ```
 
-The bot command rejects non-local targets unless `--allow-remote` is explicitly supplied. It schedules typing against a monotonic clock, buffers keystrokes at the frontend's 100 ms cadence, flushes the final batch, and records late characters and schedule lateness. The sidecar writes one-second .NET runtime samples to `profiling-runs/counters.csv`. Run artifacts are written under the ignored `profiling-runs/<run-id>/` directory. `run-summary.json` uses schema version 2 and records pass/fail, UTC phase timestamps plus monotonic offsets, bot outcomes, Ping RTT and sampled send-to-observed-progress latency. A compatibility `phases.json` is also written at the output root for the existing graph renderer; its RTT values are labelled Ping RTT in the summary, not progress latency. Failures return a non-zero exit code and preserve partial bot artifacts.
-
-## Race latency metrics
-
-Counter runs also collect the `FasterNFaster.Races` meter. Use `typing_start` and `race_ended` from the run summary to compare the same phase across runs.
-
-| Instrument | What it measures |
-| --- | --- |
-| `race.tick.duration` | Time spent processing a tick with registered lobbies. |
-| `race.frame.publish.duration` | Time inside the call that hands the latest frame to the conflator. |
-| `race.frame.age_at_send` | Time from publication to the start of the broadcast. |
-| `race.frame.broadcast.duration` | Time until a successful server broadcast completes. |
-| `race.frame.replaced` | Number of pending frames replaced by a newer frame. |
-| `aggregate.gate.wait`, `aggregate.gate.hold` | Time to acquire the gate and time spent inside its critical section. Use `aggregate=Race` for race state. |
-
-The CSV contains percentile estimates for each one-second interval. The median of those interval estimates describes a typical interval. The bot summary reports percentiles across the run's client samples. For a comparison of `RaceState` delivery, exclude the last sampled milestone for each bot. The runner can confirm that milestone with `RaceEnded`, which arrives after the entire lobby finishes.
+The bot command rejects non-local targets unless `--allow-remote` is explicitly supplied. It schedules typing against a monotonic clock, coalesces progress sends to the frontend's 100 ms cadence, flushes the final progress, and records late characters and schedule lateness. The sidecar writes one-second .NET runtime samples to `profiling-runs/counters.csv`. Run artifacts are written under the ignored `profiling-runs/<run-id>/` directory. `run-summary.json` uses schema version 2 and records pass/fail, UTC phase timestamps plus monotonic offsets, bot outcomes, Ping RTT and sampled send-to-observed-progress latency. A compatibility `phases.json` is also written at the output root for the existing graph renderer; its RTT values are labelled Ping RTT in the summary, not progress latency. Failures return a non-zero exit code and preserve partial bot artifacts.
 
 Stop and remove only this profiling stack when finished:
 

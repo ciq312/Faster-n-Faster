@@ -383,7 +383,7 @@ public class LobbyTests
         var participant = Assert.Single(lobby.GetRaceParticipants(AntiCheatPolicy.Unlimited));
         time.Advance(TimeSpan.FromSeconds(30));
 
-        participant.Start();
+        participant.Start(Guid.NewGuid());
 
         Assert.Equal(time.GetUtcNow(), participant.StartedAt);
     }
