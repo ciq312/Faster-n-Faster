@@ -29,8 +29,6 @@ public class UserProfileService(
             logger.LogDebug("Registering race result for {PlayerId}", result.PlayerId);
             stats.RegisterRace(result);
         }
-
-        await statsRepo.SaveAsync();
     }
 
     private PlayerStatistics AddStatisticsFor(RaceParticipantResult result)

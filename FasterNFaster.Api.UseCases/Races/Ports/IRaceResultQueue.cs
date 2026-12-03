@@ -1,10 +1,10 @@
-using FasterNFaster.Api.Domain.Entities.Races;
+using FasterNFaster.Api.Domain.Entities.Races.Events;
 
 namespace FasterNFaster.Api.UseCases.Races.Ports;
 
 public interface IRaceResultQueue
 {
-    void Enqueue(IEnumerable<RaceParticipantResult> results);
+    void Enqueue(RaceFinishedEvent @event);
 
-    IAsyncEnumerable<IReadOnlyList<RaceParticipantResult>> DequeueAllAsync(CancellationToken cancellationToken);
+    IAsyncEnumerable<RaceFinishedEvent> DequeueAllAsync(CancellationToken cancellationToken);
 }

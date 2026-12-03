@@ -1,3 +1,4 @@
+using FasterNFaster.Api.Domain.Entities.Races;
 using FasterNFaster.Api.Infrastructure.Shared.Telemetry;
 using FasterNFaster.Api.UseCases.Races.Ports;
 using FasterNFaster.Api.UseCases.Shared;
@@ -17,14 +18,23 @@ public class RaceResultProcessor(
         RacePerformanceMetrics.RecordResultBatches(0, persisted: true);
         RacePerformanceMetrics.RecordResultBatches(0, persisted: false);
 
-        await foreach (var results in queue.DequeueAllAsync(stoppingToken))
+        await foreach (var @event in queue.DequeueAllAsync(stoppingToken))
         {
             try
             {
                 using (var scope = scopeFactory.CreateScope())
                 {
                     var profileService = scope.ServiceProvider.GetRequiredService<IUserProfileService>();
-                    await profileService.ProcessRaceResultsAsync(results);
+                    var raceRepo = scope.ServiceProvider.GetRequiredService<IRaceRepository>();
+                    var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+                    var race = new CompletedRace(@event.RaceId, @event.LobbyId, [.. @event.Results], @event.StartedAt, @event.EndedAt);
+
+                    raceRepo.Add(race);
+
+                    await profileService.ProcessRaceResultsAsync(@event.Results);
+
+                    await unitOfWork.SaveChangesAsync();
                 }
 
                 RacePerformanceMetrics.RecordResultBatches(1, persisted: true);

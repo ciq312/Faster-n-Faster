@@ -128,7 +128,7 @@ public sealed class Race : AggregateRoot<Guid>
         if (DidRacerFinish(racer) && !racer.IsFinished)
         {
             racer.MarkFinished(nextFinishPosition++);
-            RaiseDomainEvent(new PlayerFinishedEvent(LobbyId, racer.Nick, racer.Id, racer.FinishPosition, racer.Result!.WPM, racer.Result.Accuracy));
+            RaiseDomainEvent(new PlayerFinishedEvent(LobbyId, racer.Nick, racer.Id, racer.FinishPosition, racer.Result!.Wpm, racer.Result.Accuracy));
             if (IsRaceFinished())
                 FinishRace();
         }
@@ -136,9 +136,10 @@ public sealed class Race : AggregateRoot<Guid>
 
     private void FinishRace()
     {
-        RaiseDomainEvent(new RaceFinishedEvent(Id, LobbyId, GetRaceResults().ToList()));
         EndTime = timeProvider.GetUtcNow();
         IsFinished = true;
+        RaiseDomainEvent(new RaceFinishedEvent(Id, LobbyId, GetRaceResults().ToList(), StartTime, EndTime));
+
     }
 
     private bool DidRacerFinish(RaceParticipant racer) => racer.LastValidIndex >= Passage.Length - 1;

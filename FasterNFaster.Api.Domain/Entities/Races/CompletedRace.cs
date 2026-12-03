@@ -16,4 +16,12 @@ public sealed class CompletedRace
         StartTime = startTime;
         EndTime = endTime;
     }
+
+    public CompletedRace(Guid id, Guid lobbyId, DateTimeOffset startTime, DateTimeOffset endTime)
+    {
+        Id = id;
+        LobbyId = lobbyId;
+        StartTime = startTime;
+        EndTime = endTime;
+    }
 }

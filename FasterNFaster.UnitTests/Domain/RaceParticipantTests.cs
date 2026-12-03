@@ -371,6 +371,6 @@ public class RaceParticipantTests
         clock.Advance(TimeSpan.FromSeconds(60));
 
         participant.GetWPM().ShouldBe(wpmAtFinish);
-        participant.Result!.WPM.ShouldBe(participant.GetWPM());
+        participant.Result!.Wpm.ShouldBe(participant.GetWPM());
     }
 }

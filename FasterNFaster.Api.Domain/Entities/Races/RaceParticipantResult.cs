@@ -6,7 +6,7 @@ public class RaceParticipantResult
     public Guid RaceId { get; private set; }
     public Guid PlayerId { get; private set; }
     public string Nick { get; private set; }
-    public float WPM { get; private set; }
+    public float Wpm { get; private set; }
 
     /// <summary>Percentage from 0 to 100.</summary>
     public float Accuracy { get; private set; }
@@ -56,7 +56,7 @@ public class RaceParticipantResult
         RaceId = raceId;
         PlayerId = playerId;
         Nick = nick;
-        WPM = wpm;
+        Wpm = wpm;
         Accuracy = accuracy;
         WordsTyped = wordsTyped;
         MistakeCount = mistakeCount;

@@ -1,4 +1,5 @@
 using FasterNFaster.Api.Domain.Entities.Races;
+using FasterNFaster.Api.Domain.Entities.Races.Events;
 using FasterNFaster.Api.Infrastructure.Races;
 
 namespace FasterNFaster.UnitTests.Races;
@@ -12,14 +13,14 @@ public class RaceResultQueueTests
     public async Task Enqueue_ThenDequeue_YieldsSameBatch()
     {
         var queue = new RaceResultQueue();
-        var results = new List<RaceParticipantResult> { Result(1) };
+        var e = new RaceFinishedEvent(Guid.NewGuid(), Guid.NewGuid(), new List<RaceParticipantResult> { Result(1) }, DateTimeOffset.Now, DateTimeOffset.Now);
 
-        queue.Enqueue(results);
+        queue.Enqueue(e);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         await foreach (var batch in queue.DequeueAllAsync(cts.Token))
         {
-            Assert.Same(results, batch);
+            Assert.Same(e, batch);
             return;
         }
 
@@ -30,13 +31,13 @@ public class RaceResultQueueTests
     public async Task Dequeue_PreservesEnqueueOrder()
     {
         var queue = new RaceResultQueue();
-        var first = new List<RaceParticipantResult> { Result(1) };
-        var second = new List<RaceParticipantResult> { Result(2) };
+        var e = new RaceFinishedEvent(Guid.NewGuid(), Guid.NewGuid(), new List<RaceParticipantResult> { Result(1) }, DateTimeOffset.Now, DateTimeOffset.Now);
+        var e2 = new RaceFinishedEvent(Guid.NewGuid(), Guid.NewGuid(), new List<RaceParticipantResult> { Result(1) }, DateTimeOffset.Now, DateTimeOffset.Now);
 
-        queue.Enqueue(first);
-        queue.Enqueue(second);
+        queue.Enqueue(e);
+        queue.Enqueue(e2);
 
-        var received = new List<IReadOnlyList<RaceParticipantResult>>();
+        var received = new List<RaceFinishedEvent>();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         await foreach (var batch in queue.DequeueAllAsync(cts.Token))
         {
@@ -44,7 +45,7 @@ public class RaceResultQueueTests
             if (received.Count == 2) break;
         }
 
-        Assert.Same(first, received[0]);
-        Assert.Same(second, received[1]);
+        Assert.Same(e, received[0]);
+        Assert.Same(e2, received[1]);
     }
 }

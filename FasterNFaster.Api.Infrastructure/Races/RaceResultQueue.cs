@@ -1,20 +1,19 @@
 using System.Threading.Channels;
-using FasterNFaster.Api.Domain.Entities.Races;
+using FasterNFaster.Api.Domain.Entities.Races.Events;
 using FasterNFaster.Api.UseCases.Races.Ports;
 
 namespace FasterNFaster.Api.Infrastructure.Races;
 
 public class RaceResultQueue : IRaceResultQueue
 {
-    private readonly Channel<IReadOnlyList<RaceParticipantResult>> channel =
-        Channel.CreateUnbounded<IReadOnlyList<RaceParticipantResult>>(new UnboundedChannelOptions
+    private readonly Channel<RaceFinishedEvent> channel =
+        Channel.CreateUnbounded<RaceFinishedEvent>(new UnboundedChannelOptions
         {
             SingleReader = true
         });
 
-    public void Enqueue(IEnumerable<RaceParticipantResult> results) =>
-        channel.Writer.TryWrite(results as IReadOnlyList<RaceParticipantResult> ?? results.ToList());
+    public IAsyncEnumerable<RaceFinishedEvent> DequeueAllAsync(CancellationToken cancellationToken) => channel.Reader.ReadAllAsync(cancellationToken);
 
-    public IAsyncEnumerable<IReadOnlyList<RaceParticipantResult>> DequeueAllAsync(CancellationToken cancellationToken) =>
-        channel.Reader.ReadAllAsync(cancellationToken);
+    public void Enqueue(RaceFinishedEvent @event) => channel.Writer.TryWrite(@event);
+
 }

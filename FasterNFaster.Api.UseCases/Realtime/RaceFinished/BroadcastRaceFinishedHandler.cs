@@ -13,7 +13,7 @@ public class BroadcastRaceFinishedHandler(IBroadcaster broadcaster)
         var e = notification.Event;
 
         var results = e.Results
-            .Select(r => new RaceResultDTO(r.PlayerId, r.Nick, r.FinishPosition, r.WPM, r.Accuracy, r.MistakeCount))
+            .Select(r => new RaceResultDTO(r.PlayerId, r.Nick, r.FinishPosition, r.Wpm, r.Accuracy, r.MistakeCount))
             .ToList();
 
         await broadcaster.Broadcast(Audience.Lobby(e.LobbyId), c => c.RaceEnded(new RaceEndedDTO(results)));

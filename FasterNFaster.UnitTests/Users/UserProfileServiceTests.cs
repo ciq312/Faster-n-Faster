@@ -27,7 +27,7 @@ public class UserProfileServiceTests
         Assert.Equal(1, created.RacesTyped);
         Assert.Equal(1, created.Wins);
         Assert.Equal(80, created.BestWPM);
-        Assert.Equal(1, stats.SaveCalls);
+        Assert.Equal(0, stats.SaveCalls);
     }
 
     [Fact]
