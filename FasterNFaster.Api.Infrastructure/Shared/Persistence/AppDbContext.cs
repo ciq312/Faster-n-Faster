@@ -1,8 +1,8 @@
 using FasterNFaster.Api.Domain.Entities;
 using FasterNFaster.Api.Domain.Entities.Auth;
 using FasterNFaster.Api.Domain.Entities.Races;
-using FasterNFaster.Api.Infrastructure.Users;
 using FasterNFaster.Api.Infrastructure.Races;
+using FasterNFaster.Api.Infrastructure.Users;
 using FasterNFaster.Api.UseCases.Shared;
 using Microsoft.EntityFrameworkCore;
 
