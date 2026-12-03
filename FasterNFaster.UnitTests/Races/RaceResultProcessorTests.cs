@@ -78,12 +78,16 @@ public class RaceResultProcessorTests
 
         var profileService = new Mock<IUserProfileService>();
 
+        var saveCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var raceRepo = new Mock<IRaceRepository>();
 
         raceRepo.Setup(r => r.Add(It.Is<CompletedRace>(r => r.Id == e.RaceId && r.LobbyId == e.LobbyId && r.ParticipantResults.SequenceEqual(e.Results) && r.StartTime == e.StartedAt && r.EndTime == e.EndedAt)));
 
         var uow = new Mock<IUnitOfWork>();
-        uow.Setup(u => u.SaveChangesAsync()).Returns(Task.CompletedTask);
+
+        uow.Setup(u => u.SaveChangesAsync())
+            .Callback(() => saveCalled.TrySetResult())
+            .Returns(Task.CompletedTask);
 
         var services = new ServiceCollection();
 
@@ -102,6 +106,8 @@ public class RaceResultProcessorTests
         queue.Enqueue(e);
 
         await processor.StartAsync(CancellationToken.None);
+        await saveCalled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await processor.StopAsync(CancellationToken.None);
 
         raceRepo.Verify(r => r.Add(It.Is<CompletedRace>(r => r.Id == e.RaceId && r.LobbyId == e.LobbyId && r.ParticipantResults.SequenceEqual(e.Results) && r.StartTime == e.StartedAt && r.EndTime == e.EndedAt)), Times.Once);
         uow.Verify(u => u.SaveChangesAsync(), Times.Once);
